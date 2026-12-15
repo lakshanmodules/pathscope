@@ -3,6 +3,7 @@
 package uiwin
 
 import (
+	"fmt"
 	"math"
 	"syscall"
 	"unsafe"
@@ -23,15 +24,27 @@ type application struct {
 	tray   bool
 	hotkey bool
 	quit   bool
+
+	version         string
+	smokePath       string
+	paints          int
+	paintsAfterScan int
 }
 
 var running *application
 
 // Run starts the program and blocks until the window closes.
-func Run(version, built string) int {
-	a := &application{scale: 1, edits: map[string]*editBox{}, byID: map[int]*editBox{}}
+func Run(version, built, smoke string) (code int) {
+	a := &application{scale: 1, edits: map[string]*editBox{}, byID: map[int]*editBox{},
+		version: version, smokePath: smoke}
 	running = a
 	defer func() { running = nil }()
+	defer func() {
+		if rec := recover(); rec != nil {
+			a.writeSmoke(6, fmt.Sprintf("panic: %v", rec))
+			code = 6
+		}
+	}()
 
 	setDpiAwareness()
 	a.scale = systemScale()
@@ -55,8 +68,8 @@ func Run(version, built string) int {
 	}
 	wc.cbSize = uint32(unsafe.Sizeof(wc))
 	if r, _, err := pRegisterClassEx.Call(uintptr(unsafe.Pointer(&wc))); r == 0 {
-		_ = err
-		return 1
+		a.writeSmoke(3, fmt.Sprintf("RegisterClassEx failed: %v", err))
+		return 3
 	}
 
 	cw := int(math.Round(900 * a.scale))
@@ -81,7 +94,8 @@ func Run(version, built string) int {
 		uintptr(x), uintptr(y), uintptr(ww), uintptr(wh),
 		0, 0, uintptr(a.hinst), 0)
 	if hwnd == 0 {
-		return 1
+		a.writeSmoke(3, "CreateWindowEx returned 0")
+		return 3
 	}
 	a.hwnd = syscall.Handle(hwnd)
 
@@ -103,6 +117,10 @@ func Run(version, built string) int {
 	pShowWindow.Call(hwnd, swShow)
 	pUpdateWindow.Call(hwnd)
 	a.st.StartScan()
+
+	if a.smokePath != "" {
+		return a.runSmoke()
+	}
 
 	var m winMsg
 	for {
@@ -237,6 +255,7 @@ func (a *application) onPaint() {
 	a.canvas.dc = 0
 	pEndPaint.Call(uintptr(a.hwnd), uintptr(unsafe.Pointer(&ps)))
 
+	a.paints++
 	a.syncEdits(hits)
 }
 

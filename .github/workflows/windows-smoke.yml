@@ -1,0 +1,56 @@
+name: windows smoke
+
+# Runs the real exe on a real Windows runner. The hidden --smoke flag makes the
+# app create its window, run one PATH scan, write what it saw to a file and
+# exit non zero if any of that did not happen. A run that proves nothing fails.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - v0.10-test
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Build the exe
+        shell: pwsh
+        run: |
+          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.Version=V0.10" -o pathscope.exe .
+          if (-not (Test-Path pathscope.exe)) { throw "the build produced no exe" }
+          Get-Item pathscope.exe | Select-Object Name, Length | Format-List
+
+      - name: Go tests on Windows
+        run: go test ./... -v
+
+      - name: Run the smoke check
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath ".\pathscope.exe" -ArgumentList "--smoke","smoke-result.json" -PassThru -Wait
+          "process exit code: $($p.ExitCode)" | Tee-Object -FilePath smoke-exit.txt
+          if (Test-Path smoke-result.json) {
+            Get-Content smoke-result.json
+          } else {
+            "no smoke-result.json was written" | Tee-Object -FilePath smoke-exit.txt -Append
+            exit 9
+          }
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+
+      - name: Upload the smoke result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pathscope-smoke
+          path: |
+            smoke-result.json
+            smoke-exit.txt
+          if-no-files-found: warn

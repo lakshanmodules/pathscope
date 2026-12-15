@@ -21,6 +21,7 @@ var (
 	pShowWindow          = user32.NewProc("ShowWindow")
 	pUpdateWindow        = user32.NewProc("UpdateWindow")
 	pGetMessage          = user32.NewProc("GetMessageW")
+	pPeekMessage         = user32.NewProc("PeekMessageW")
 	pTranslateMessage    = user32.NewProc("TranslateMessage")
 	pDispatchMessage     = user32.NewProc("DispatchMessageW")
 	pPostQuitMessage     = user32.NewProc("PostQuitMessage")
