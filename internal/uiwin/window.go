@@ -27,6 +27,7 @@ type application struct {
 
 	version         string
 	smokePath       string
+	paintMessages   int
 	paints          int
 	paintsAfterScan int
 }
@@ -115,6 +116,7 @@ func Run(version, built, smoke string) (code int) {
 	pSetTimer.Call(hwnd, 1, 1500, 0)
 
 	pShowWindow.Call(hwnd, swShow)
+	pInvalidateRect.Call(hwnd, 0, 1)
 	pUpdateWindow.Call(hwnd)
 	a.st.StartScan()
 
@@ -229,6 +231,7 @@ func wndProc(hwnd, msg, wparam, lparam uintptr) (ret uintptr) {
 func (a *application) px(v int) int { return int(math.Round(float64(v) * a.scale)) }
 
 func (a *application) onPaint() {
+	a.paintMessages++
 	var ps paintStruct
 	hdc, _, _ := pBeginPaint.Call(uintptr(a.hwnd), uintptr(unsafe.Pointer(&ps)))
 	var rc winRect

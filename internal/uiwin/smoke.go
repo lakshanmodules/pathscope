@@ -26,6 +26,7 @@ type smokeResult struct {
 	GoVersion       string  `json:"go_version"`
 	WindowCreated   bool    `json:"window_created"`
 	Hwnd            string  `json:"hwnd"`
+	PaintMessages   int     `json:"paint_messages"`
 	Paints          int     `json:"paints"`
 	PaintsAfterScan int     `json:"paints_after_scan"`
 	DPIScale        float64 `json:"dpi_scale"`
@@ -68,6 +69,7 @@ func (a *application) smokeResult(code int, errText string) *smokeResult {
 		GoVersion:       runtime.Version(),
 		WindowCreated:   a.hwnd != 0,
 		Hwnd:            fmt.Sprintf("0x%x", uintptr(a.hwnd)),
+		PaintMessages:   a.paintMessages,
 		Paints:          a.paints,
 		PaintsAfterScan: a.paintsAfterScan,
 		DPIScale:        a.scale,
@@ -144,8 +146,12 @@ func (a *application) runSmoke() int {
 		time.Sleep(50 * time.Millisecond)
 	}
 
+	if a.paintMessages == 0 {
+		a.writeSmoke(4, "no WM_PAINT message was ever delivered, so Windows never asked the window to draw")
+		return 4
+	}
 	if a.paints == 0 {
-		a.writeSmoke(4, "no WM_PAINT was handled, so the window never drew")
+		a.writeSmoke(4, "a WM_PAINT arrived but the paint returned early, most likely a zero size client area")
 		return 4
 	}
 	if a.paintsAfterScan == 0 {
