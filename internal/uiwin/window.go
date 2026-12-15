@@ -27,6 +27,8 @@ type application struct {
 
 	version         string
 	smokePath       string
+	lastPanic       string
+	lastPanicMsg    uint32
 	paintMessages   int
 	paintEarly      int
 	lastCW          int
@@ -149,6 +151,8 @@ func wndProc(hwnd, msg, wparam, lparam uintptr) (ret uintptr) {
 	a := running
 	defer func() {
 		if rec := recover(); rec != nil {
+			a.lastPanic = fmt.Sprintf("%v", rec)
+			a.lastPanicMsg = uint32(msg)
 			ret = defProc(hwnd, msg, wparam, lparam)
 		}
 	}()

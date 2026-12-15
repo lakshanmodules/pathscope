@@ -27,6 +27,8 @@ type smokeResult struct {
 	WindowCreated   bool    `json:"window_created"`
 	Hwnd            string  `json:"hwnd"`
 	PaintMessages   int     `json:"paint_messages"`
+	Panic           string  `json:"recovered_panic,omitempty"`
+	PanicMessage    uint32  `json:"recovered_panic_message,omitempty"`
 	PaintEarly      int     `json:"paint_early_returns"`
 	ClientW         int     `json:"client_w"`
 	ClientH         int     `json:"client_h"`
@@ -75,6 +77,8 @@ func (a *application) smokeResult(code int, errText string) *smokeResult {
 		WindowCreated:   a.hwnd != 0,
 		Hwnd:            fmt.Sprintf("0x%x", uintptr(a.hwnd)),
 		PaintMessages:   a.paintMessages,
+		Panic:           a.lastPanic,
+		PanicMessage:    a.lastPanicMsg,
 		PaintEarly:      a.paintEarly,
 		ClientW:         a.lastCW,
 		ClientH:         a.lastCH,
