@@ -247,7 +247,7 @@ func probe(path, name string) (string, string) {
 	}
 	hideWindow(cmd)
 	out, err := cmd.CombinedOutput()
-	text := strings.TrimSpace(string(out))
+	text := strings.TrimSpace(strings.ReplaceAll(string(out), "\x00", ""))
 	if err != nil && text == "" {
 		if ctx.Err() != nil {
 			return "", "timed out"

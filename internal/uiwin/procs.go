@@ -82,14 +82,14 @@ var (
 	pSetBkMode              = gdi32.NewProc("SetBkMode")
 	pSetBkColor             = gdi32.NewProc("SetBkColor")
 	pGetTextExtent          = gdi32.NewProc("GetTextExtentPoint32W")
-	pDrawText               = gdi32.NewProc("DrawTextW")
-	pCreateFont             = gdi32.NewProc("CreateFontW")
-	pGetStockObject         = gdi32.NewProc("GetStockObject")
-	pSaveDC                 = gdi32.NewProc("SaveDC")
-	pRestoreDC              = gdi32.NewProc("RestoreDC")
-	pIntersectClipRect      = gdi32.NewProc("IntersectClipRect")
-	pAddFontMemResource     = gdi32.NewProc("AddFontMemResourceEx")
-	pRemoveFontMemResource  = gdi32.NewProc("RemoveFontMemResourceEx")
+
+	pCreateFont            = gdi32.NewProc("CreateFontW")
+	pGetStockObject        = gdi32.NewProc("GetStockObject")
+	pSaveDC                = gdi32.NewProc("SaveDC")
+	pRestoreDC             = gdi32.NewProc("RestoreDC")
+	pIntersectClipRect     = gdi32.NewProc("IntersectClipRect")
+	pAddFontMemResource    = gdi32.NewProc("AddFontMemResourceEx")
+	pRemoveFontMemResource = gdi32.NewProc("RemoveFontMemResourceEx")
 
 	pDwmSetAttribute = dwmapi.NewProc("DwmSetWindowAttribute")
 	pShellNotifyIcon = shell32.NewProc("Shell_NotifyIconW")
@@ -101,6 +101,7 @@ var (
 	pGetModule     = kernel32.NewProc("GetModuleHandleW")
 	pRtlMoveMemory = kernel32.NewProc("RtlMoveMemory")
 	pCreateIconRes = user32.NewProc("CreateIconFromResourceEx")
+	pDrawText      = user32.NewProc("DrawTextW")
 )
 
 // Window messages.
