@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"syscall"
+	"time"
 	"unsafe"
 
 	uiapp "pathscope/internal/app"
@@ -27,6 +28,8 @@ type application struct {
 
 	version         string
 	smokePath       string
+	lastPaint       time.Time
+	droveRefresh    bool
 	lastPanic       string
 	lastPanicMsg    uint32
 	paintMessages   int
@@ -268,6 +271,7 @@ func (a *application) onPaint() {
 	pEndPaint.Call(uintptr(a.hwnd), uintptr(unsafe.Pointer(&ps)))
 
 	a.paints++
+	a.lastPaint = time.Now()
 	a.syncEdits(hits)
 }
 

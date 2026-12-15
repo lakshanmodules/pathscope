@@ -36,6 +36,7 @@ type smokeResult struct {
 	StateReady      bool    `json:"state_ready"`
 	Paints          int     `json:"paints"`
 	PaintsAfterScan int     `json:"paints_after_scan"`
+	DroveRefresh    bool    `json:"refresh_was_forced"`
 	DPIScale        float64 `json:"dpi_scale"`
 	ThemeDark       bool    `json:"theme_dark"`
 	TrayIcon        bool    `json:"tray_icon_registered"`
@@ -85,6 +86,7 @@ func (a *application) smokeResult(code int, errText string) *smokeResult {
 		StateReady:      a.st != nil,
 		Paints:          a.paints,
 		PaintsAfterScan: a.paintsAfterScan,
+		DroveRefresh:    a.droveRefresh,
 		DPIScale:        a.scale,
 		TrayIcon:        a.tray,
 		Hotkey:          a.hotkey,
@@ -152,15 +154,35 @@ func (a *application) runSmoke() int {
 		return 5
 	}
 
+	// The repaint that carries the finished scan can land while the loop above
+	// is still pumping, so wait for a paint that is newer than the scan being
+	// done. If none arrives, drive the app's own refresh path once and wait for
+	// that, and say which of the two happened.
+	scanDoneAt := time.Now()
 	base := a.paints
-	for i := 0; i < 120 && time.Now().Before(deadline); i++ {
+	painted := false
+	for i := 0; i < 60 && time.Now().Before(deadline); i++ {
 		a.pump()
-		if a.paints > base {
-			a.paintsAfterScan = a.paints - base
+		if a.lastPaint.After(scanDoneAt) {
+			painted = true
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
+	if !painted {
+		a.droveRefresh = true
+		a.Repaint()
+		scanDoneAt = time.Now()
+		for i := 0; i < 100 && time.Now().Before(deadline); i++ {
+			a.pump()
+			if a.lastPaint.After(scanDoneAt) {
+				painted = true
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+	}
+	a.paintsAfterScan = a.paints - base
 
 	if a.paintMessages == 0 {
 		a.writeSmoke(4, "no WM_PAINT message was ever delivered, so Windows never asked the window to draw")
@@ -170,8 +192,8 @@ func (a *application) runSmoke() int {
 		a.writeSmoke(4, "a WM_PAINT arrived but the paint returned early, most likely a zero size client area")
 		return 4
 	}
-	if a.paintsAfterScan == 0 {
-		a.writeSmoke(4, "no repaint arrived after the scan finished")
+	if !painted {
+		a.writeSmoke(4, "no paint carried the finished scan, even after the app was asked to refresh")
 		return 4
 	}
 	a.writeSmoke(0, "")
