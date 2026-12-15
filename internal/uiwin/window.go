@@ -28,6 +28,9 @@ type application struct {
 	version         string
 	smokePath       string
 	paintMessages   int
+	paintEarly      int
+	lastCW          int
+	lastCH          int
 	paints          int
 	paintsAfterScan int
 }
@@ -238,7 +241,9 @@ func (a *application) onPaint() {
 	pGetClientRect.Call(uintptr(a.hwnd), uintptr(unsafe.Pointer(&rc)))
 	w := int(rc.right)
 	h := int(rc.bottom)
+	a.lastCW, a.lastCH = w, h
 	if w <= 0 || h <= 0 || a.st == nil {
+		a.paintEarly++
 		pEndPaint.Call(uintptr(a.hwnd), uintptr(unsafe.Pointer(&ps)))
 		return
 	}

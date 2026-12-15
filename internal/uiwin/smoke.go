@@ -27,6 +27,11 @@ type smokeResult struct {
 	WindowCreated   bool    `json:"window_created"`
 	Hwnd            string  `json:"hwnd"`
 	PaintMessages   int     `json:"paint_messages"`
+	PaintEarly      int     `json:"paint_early_returns"`
+	ClientW         int     `json:"client_w"`
+	ClientH         int     `json:"client_h"`
+	WindowVisible   bool    `json:"window_visible"`
+	StateReady      bool    `json:"state_ready"`
 	Paints          int     `json:"paints"`
 	PaintsAfterScan int     `json:"paints_after_scan"`
 	DPIScale        float64 `json:"dpi_scale"`
@@ -70,11 +75,18 @@ func (a *application) smokeResult(code int, errText string) *smokeResult {
 		WindowCreated:   a.hwnd != 0,
 		Hwnd:            fmt.Sprintf("0x%x", uintptr(a.hwnd)),
 		PaintMessages:   a.paintMessages,
+		PaintEarly:      a.paintEarly,
+		ClientW:         a.lastCW,
+		ClientH:         a.lastCH,
+		StateReady:      a.st != nil,
 		Paints:          a.paints,
 		PaintsAfterScan: a.paintsAfterScan,
 		DPIScale:        a.scale,
 		TrayIcon:        a.tray,
 		Hotkey:          a.hotkey,
+	}
+	if vis, _, _ := pIsWindowVisible.Call(uintptr(a.hwnd)); vis != 0 {
+		res.WindowVisible = true
 	}
 	if a.st != nil {
 		res.ThemeDark = a.st.DarkMode()
